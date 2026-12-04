@@ -28,20 +28,9 @@
   * Гигабитный Ethernet (1000 Мбит/с)
   * Порты `2× USB 2.0` и `1× USB 3.0`
   * Wi-Fi на стоковых драйверах (проверено сканирование и обнаружение сетей 2.4 ГГц и 5 ГГц).
-
+  * Wifi конфигурация тут: https://gist.github.com/tomsktpi/ffc90b25b44f26210a4de7fd54e3d6b2
 ---
 
-### Расшифровка базовой платформы (`LUSHEN_XJH_RK28...`)
-
-| Параметр | Значение | Описание |
-| :--- | :--- | :--- |
-| **`LUSHEN` / `XJH`** | OEM / ODM | Производитель/разработчик материнской платы (Alfawise, Topleo и др.). |
-| **`RK28`** | SoC | Процессор **Rockchip RK3328** (4× ARM Cortex-A53, GPU Mali-450). |
-| **`V10`** | Board Rev. | Ревизия материнской платы (версия 1.0). |
-| **`A7_1`** | Base OS | Базовая версия ОС — **Android 7.1 (Nougat)**. |
-| **`RTL8822BS`** | Wi-Fi / BT | Беспроводной модуль Realtek (Wi-Fi 2.4/5 ГГц 802.11ac + BT 4.1). |
-| **`lpddr3`** | RAM | Тип оперативной памяти на плате (LPDDR3). |
-| **`z28pro`** | Device | Коммерческое название модели (**Alfawise Z28 Pro**). |
 
 ---
 
@@ -73,17 +62,6 @@ Includes the **`rk3328-z28pro-sd.dtb`** device tree blob tailored for:
   * Gigabit Ethernet (1000 Mbps)
   * `2× USB 2.0` and `1× USB 3.0` ports
   * Wi-Fi with stock drivers (verified scanning and detection of both 2.4 GHz and 5 GHz networks).
-
+  * Wifi config here: https://gist.github.com/tomsktpi/ffc90b25b44f26210a4de7fd54e3d6b2
 ---
 
-### Base Platform Breakdown (`LUSHEN_XJH_RK28...`)
-
-| Parameter | Value | Description |
-| :--- | :--- | :--- |
-| **`LUSHEN` / `XJH`** | OEM / ODM | Motherboard manufacturer/developer (Alfawise, Topleo, etc.). |
-| **`RK28`** | SoC | **Rockchip RK3328** processor (Quad-core ARM Cortex-A53, Mali-450 GPU). |
-| **`V10`** | Board Rev. | Motherboard hardware revision (version 1.0). |
-| **`A7_1`** | Base OS | Base operating system — **Android 7.1 (Nougat)**. |
-| **`RTL8822BS`** | Wi-Fi / BT | Realtek dual-band wireless module (Wi-Fi 2.4/5 GHz 802.11ac + BT 4.1). |
-| **`lpddr3`** | RAM | On-board memory type (LPDDR3). |
-| **`z28pro`** | Device | Commercial device model (**Alfawise Z28 Pro**). |
