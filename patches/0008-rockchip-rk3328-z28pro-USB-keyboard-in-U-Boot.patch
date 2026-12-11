@@ -1,0 +1,62 @@
+From 1398db540ca73807fe5bb2125eb37aa8618d3d47 Mon Sep 17 00:00:00 2001
+From: TomSky <tomsktpi@mail.ru>
+Date: Fri, 11 Dec 2026 12:11:49 +0200
+Subject: [PATCH 8/8] rockchip: rk3328: z28pro: USB keyboard in U-Boot
+
+Enable USB_KEYBOARD and start USB in preboot, so autoboot can be
+interrupted and the console used from a USB keyboard (stdin =
+serial,usbkbd).
+
+Poll the keyboard through an interrupt queue: with the default
+polling, keys get lost on OHCI; the control-endpoint mode does not
+work with keyboards that STALL GET_REPORT (seen with 1ea7:0907).
+
+Bootdelay is 3 s to leave time for a key press after USB enumeration.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: TomSky <tomsktpi@mail.ru>
+---
+ configs/z28pro-rk3328_defconfig | 4 ++++
+ z28pro.env                      | 4 ++--
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/configs/z28pro-rk3328_defconfig b/configs/z28pro-rk3328_defconfig
+index de8de071..72dca8db 100644
+--- a/configs/z28pro-rk3328_defconfig
++++ b/configs/z28pro-rk3328_defconfig
+@@ -20,8 +20,10 @@ CONFIG_FIT_VERBOSE=y
+ CONFIG_SPL_FIT_SIGNATURE=y
+ CONFIG_SPL_LOAD_FIT=y
+ CONFIG_LEGACY_IMAGE_FORMAT=y
++CONFIG_BOOTDELAY=3
+ CONFIG_USE_PREBOOT=y
+ CONFIG_DEFAULT_FDT_FILE="rockchip/rk3328-z28pro.dtb"
++# CONFIG_SYS_DEVICE_NULLDEV is not set
+ # CONFIG_DISPLAY_CPUINFO is not set
+ CONFIG_DISPLAY_BOARDINFO_LATE=y
+ CONFIG_SPL_MAX_SIZE=0x40000
+@@ -107,6 +109,8 @@ CONFIG_USB_OHCI_GENERIC=y
+ CONFIG_USB_DWC2=y
+ CONFIG_USB_DWC3=y
+ CONFIG_USB_DWC3_GENERIC=y
++CONFIG_USB_KEYBOARD=y
++CONFIG_SYS_USB_EVENT_POLL_VIA_INT_QUEUE=y
+ CONFIG_USB_GADGET=y
+ CONFIG_USB_GADGET_DWC2_OTG=y
+ CONFIG_USB_FUNCTION_ROCKUSB=y
+diff --git a/z28pro.env b/z28pro.env
+index bd35b063..b54c93c9 100644
+--- a/z28pro.env
++++ b/z28pro.env
+@@ -1,6 +1,6 @@
+ boot_targets=mmc2 usb0 mmc0
+-preboot=button Recovery; if button Recovery; then echo Recovery pressed -> Rockusb; rockusb 0 mmc 0; fi; mmc dev 2; mmc rescan
++preboot=button Recovery; if button Recovery; then echo Recovery pressed -> Rockusb; rockusb 0 mmc 0; fi; usb start; mmc dev 2; mmc rescan
+ bootcmd=bootflow scan
+-stdin=serial
++stdin=serial,usbkbd
+ stdout=serial,vidconsole
+ stderr=serial,vidconsole
+-- 
+2.24.0.windows.2
+

@@ -1,0 +1,37 @@
+docker run --rm -it `
+  -v C:\my\docker\z28pro\src:/work/src `
+  -v C:\my\docker\z28pro\out:/work/out `
+  debian:bookworm bash -c '
+set -e
+dpkg --add-architecture i386
+apt-get update
+apt-get install -y --no-install-recommends \
+  build-essential gcc-aarch64-linux-gnu device-tree-compiler \
+  bison flex libssl-dev uuid-dev libgnutls28-dev \
+  python3-dev python3-setuptools python3-pyelftools swig bc xxd \
+  libc6:i386 libstdc++6:i386
+
+cd /work/src/u-boot
+BL31_BIN=/work/src/rkbin/bin/rk33/rk322xh_bl31_v1.49.elf
+TPL_BIN=/work/src/rkbin/bin/rk33/rk3328_ddr_333MHz_v1.22.bin
+
+# The defconfig (patches 0007-0008) already contains everything the board needs:
+# HDMI (video + vidconsole), USB keyboard, Rockusb on the Recovery button, USB gadget,
+# environment from z28pro.env, saved environment on the eMMC.
+make CROSS_COMPILE=aarch64-linux-gnu- z28pro-rk3328_defconfig
+
+make CROSS_COMPILE=aarch64-linux-gnu- \
+  BL31="$BL31_BIN" \
+  ROCKCHIP_TPL="$TPL_BIN" \
+  -j$(nproc)
+
+# Linux DTB: the board DTS alone, without U-Boot's -u-boot.dtsi
+# ("make dtbs" here would add dr_mode = "otg" and U-Boot-only nodes)
+cd dts/upstream
+cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I include -I src/arm64 \
+    -I src/arm64/rockchip src/arm64/rockchip/rk3328-z28pro.dts \
+  | dtc -I dts -O dtb -@ -o /work/out/rk3328-z28pro.dtb -
+cd /work/src/u-boot
+
+ls -l u-boot.itb idbloader.img u-boot-rockchip.bin /work/out/rk3328-z28pro.dtb
+'

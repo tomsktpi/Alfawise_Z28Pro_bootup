@@ -1,0 +1,7 @@
+*.bin binary
+*.img binary
+*.itb binary
+*.dtb binary
+*.patch -text
+*.diff -text
+* text=auto eol=lf

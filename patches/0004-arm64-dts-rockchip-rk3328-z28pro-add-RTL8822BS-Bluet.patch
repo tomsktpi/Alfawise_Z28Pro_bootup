@@ -1,0 +1,48 @@
+From c1e06d8933940c21e47f1ee0c48e6166f7d974a0 Mon Sep 17 00:00:00 2001
+From: TomSky <tomsktpi@mail.ru>
+Date: Fri, 11 Dec 2026 01:50:35 +0200
+Subject: [PATCH 4/8] arm64: dts: rockchip: rk3328-z28pro: add RTL8822BS
+ Bluetooth on uart2
+
+The Fn-Link 6222B (RTL8822BS) Bluetooth part is an H5 UART device on
+uart2m1, the pins otherwise used for the debug console. BT_REG_ON is
+gpio1 PD0, as in the stock Android DTB. RTS/CTS are not wired.
+
+"realtek,rtl8822bs-bt" is only matched by the ophub kernel's hci_uart.
+The kernel console must be moved off ttyS2, and the stock
+rtl8822bs_config.bin must have HW flow control cleared, otherwise the
+firmware download fails with "0xfc20 tx timeout".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: TomSky <tomsktpi@mail.ru>
+---
+ dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+index e697b6d2..c618ad08 100644
+--- a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
++++ b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+@@ -405,6 +405,19 @@
+ 
+ &uart2 {
+ 	status = "okay";
++
++	/*
++	 * RTL8822BS (Fn-Link 6222B) Bluetooth, H5 on uart2m1 (TX/RX only, no
++	 * RTS/CTS). BT_REG_ON is gpio1 PD0 (stock Android DTB). The kernel
++	 * console must not use ttyS2. "realtek,rtl8822bs-bt" is only in the
++	 * ophub kernel's hci_uart, not in mainline. The firmware config
++	 * rtl_bt/rtl8822bs_config.bin turns on HW flow control, so it needs a
++	 * patched copy in /lib/firmware/updates (see docs/BLUETOOTH.md).
++	 */
++	bluetooth {
++		compatible = "realtek,rtl8822bs-bt";
++		enable-gpios = <&gpio1 RK_PD0 GPIO_ACTIVE_HIGH>;
++	};
+ };
+ 
+ &usb20_otg {
+-- 
+2.24.0.windows.2
+

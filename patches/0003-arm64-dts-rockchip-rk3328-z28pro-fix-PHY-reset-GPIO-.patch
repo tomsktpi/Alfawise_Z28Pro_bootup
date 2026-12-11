@@ -1,0 +1,51 @@
+From 3a268ed5497a56d218e18c46169210d9df03e191 Mon Sep 17 00:00:00 2001
+From: TomSky <tomsktpi@mail.ru>
+Date: Fri, 11 Dec 2026 01:25:52 +0200
+Subject: [PATCH 3/8] arm64: dts: rockchip: rk3328-z28pro: fix PHY reset GPIO
+ and IO domains
+
+Compared against the stock Android DTB of the Alfawise Z28 Pro:
+
+- The ethernet PHY reset is gpio2 PC1. gpio1 PC1 is mac_txd2 of the
+  rgmiim1 pin group, so the old value made the stmmac driver toggle an
+  RGMII data line during probe instead of resetting the PHY.
+- vccio5 and vccio6 are supplied from vcc_io (3.3 V), not vcc_18;
+  the old DTS put those IO domains into 1.8 V mode on a 3.3 V rail.
+
+Tested on hardware: gigabit link, GRF io-domain bits now report
+vccio5/vccio6 at 3.3 V, SD/eMMC/USB/Wi-Fi unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: TomSky <tomsktpi@mail.ru>
+---
+ dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+index 55d9b1b6..e697b6d2 100644
+--- a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
++++ b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+@@ -170,7 +170,8 @@
+ 	phy-mode = "rgmii";
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&rgmiim1_pins>;
+-	snps,reset-gpio = <&gpio1 RK_PC1 GPIO_ACTIVE_LOW>;
++	/* PHY reset is gpio2 PC1 (stock Android DTB); gpio1 PC1 is mac_txd2 of rgmiim1 */
++	snps,reset-gpio = <&gpio2 RK_PC1 GPIO_ACTIVE_LOW>;
+ 	snps,reset-active-low;
+ 	snps,reset-delays-us = <0 10000 30000>;
+ 	snps,rxpbl = <0x4>;
+@@ -319,8 +320,8 @@
+ 	vccio2-supply = <&vcc18_emmc>;
+ 	vccio3-supply = <&vcc_18>;
+ 	vccio4-supply = <&vcc_18>;
+-	vccio5-supply = <&vcc_18>;
+-	vccio6-supply = <&vcc_18>;
++	vccio5-supply = <&vcc_io>;	/* 3.3 V, as in stock Android DTB */
++	vccio6-supply = <&vcc_io>;	/* 3.3 V, as in stock Android DTB */
+ 	pmuio-supply = <&vcc_io>;
+ };
+ 
+-- 
+2.24.0.windows.2
+

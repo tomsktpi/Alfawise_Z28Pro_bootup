@@ -1,0 +1,74 @@
+From 721d4a4bb4ac81d973606d10205cfbf0a5a34656 Mon Sep 17 00:00:00 2001
+From: TomSky <tomsktpi@mail.ru>
+Date: Fri, 11 Dec 2026 00:55:41 +0200
+Subject: [PATCH 2/8] clk: rockchip: rk3328: add SDMMC_EXT clock support
+
+The RK3328 has a fourth DW MMC controller, sdmmc_ext (mmc@ff5f0000),
+whose card clock is selected/divided by CRU_CLKSEL_CON43 with the same
+field layout as SDMMC (CON30) and EMMC (CON32). The U-Boot clock driver
+did not handle SCLK_SDMMC_EXT/HCLK_SDMMC_EXT, so clk_set_rate() failed
+with -ENOENT and the controller could never be initialised.
+
+Boards such as the Alfawise Z28 Pro wire the microSD slot to sdmmc_ext
+(the regular sdmmc carries the SDIO Wi-Fi), so U-Boot could not boot
+from the SD card at all ("mmc dev 2" failed). The register was verified
+on hardware: CON43 div=16 from CPLL 1.2 GHz = 75 MHz, matching Linux'
+clk_sdmmc_ext rate.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: TomSky <tomsktpi@mail.ru>
+---
+ drivers/clk/rockchip/clk_rk3328.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/drivers/clk/rockchip/clk_rk3328.c b/drivers/clk/rockchip/clk_rk3328.c
+index 9137dbe6..cb42e174 100644
+--- a/drivers/clk/rockchip/clk_rk3328.c
++++ b/drivers/clk/rockchip/clk_rk3328.c
+@@ -458,6 +458,10 @@ static ulong rk3328_mmc_get_clk(struct rk3328_cru *cru, uint clk_id)
+ 	case SCLK_EMMC:
+ 		con_id = 32;
+ 		break;
++	case HCLK_SDMMC_EXT:
++	case SCLK_SDMMC_EXT:
++		con_id = 43;
++		break;
+ 	default:
+ 		return -EINVAL;
+ 	}
+@@ -486,6 +490,10 @@ static ulong rk3328_mmc_set_clk(struct rk3328_cru *cru,
+ 	case SCLK_EMMC:
+ 		con_id = 32;
+ 		break;
++	case HCLK_SDMMC_EXT:
++	case SCLK_SDMMC_EXT:
++		con_id = 43;
++		break;
+ 	default:
+ 		return -EINVAL;
+ 	}
+@@ -682,8 +690,10 @@ static ulong rk3328_clk_get_rate(struct clk *clk)
+ 		return 0;
+ 	case HCLK_SDMMC:
+ 	case HCLK_EMMC:
++	case HCLK_SDMMC_EXT:
+ 	case SCLK_SDMMC:
+ 	case SCLK_EMMC:
++	case SCLK_SDMMC_EXT:
+ 		rate = rk3328_mmc_get_clk(priv->cru, clk->id);
+ 		break;
+ 	case SCLK_I2C0:
+@@ -724,8 +734,10 @@ static ulong rk3328_clk_set_rate(struct clk *clk, ulong rate)
+ 		return 0;
+ 	case HCLK_SDMMC:
+ 	case HCLK_EMMC:
++	case HCLK_SDMMC_EXT:
+ 	case SCLK_SDMMC:
+ 	case SCLK_EMMC:
++	case SCLK_SDMMC_EXT:
+ 		ret = rk3328_mmc_set_clk(priv->cru, clk->id, rate);
+ 		break;
+ 	case SCLK_I2C0:
+-- 
+2.24.0.windows.2
+

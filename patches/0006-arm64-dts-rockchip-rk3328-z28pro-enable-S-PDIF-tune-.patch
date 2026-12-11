@@ -1,0 +1,201 @@
+From 34257990148bd7f2ebc5b63b49ed9cc5d3b620a9 Mon Sep 17 00:00:00 2001
+From: TomSky <tomsktpi@mail.ru>
+Date: Fri, 11 Dec 2026 09:30:14 +0200
+Subject: [PATCH 6/8] arm64: dts: rockchip: rk3328-z28pro: enable S/PDIF, tune
+ SDIO, clean up
+
+- Enable the S/PDIF transmitter on spdifm0 (gpio0 PD3, as in the stock
+  Android DTB) with a linux,spdif-dit simple-audio-card. The box has an
+  optical S/PDIF output only. Verified by optical loopback into a USB
+  sound card.
+- Raise the RTL8822BS SDIO bus from 15 to 50 MHz (SDIO high speed) and
+  add cap-sdio-irq. UHS (sd-uhs-sdr104, as in stock) is not usable: the
+  module never answers CMD11 with IO fixed at 1.8 V and enumeration then
+  fails with -110.
+- Add rockchip,hw-tshut-mode/polarity to tsadc as in the stock DTB.
+- Use a board-specific compatible "alfawise,z28-pro" instead of the
+  copied "azw,beelink-a1".
+- Drop the unused vcc_sd and vcc_host0_5v regulators and the
+  unreferenced "wifi" pinctrl group.
+- -u-boot.dtsi: fix the SMBIOS strings copied from roc-rk3328-cc.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: TomSky <tomsktpi@mail.ru>
+---
+ arch/arm/dts/rk3328-z28pro-u-boot.dtsi        | 20 ++----
+ .../src/arm64/rockchip/rk3328-z28pro.dts      | 70 +++++++++----------
+ 2 files changed, 39 insertions(+), 51 deletions(-)
+
+diff --git a/arch/arm/dts/rk3328-z28pro-u-boot.dtsi b/arch/arm/dts/rk3328-z28pro-u-boot.dtsi
+index 5454919a..b1aa13a8 100644
+--- a/arch/arm/dts/rk3328-z28pro-u-boot.dtsi
++++ b/arch/arm/dts/rk3328-z28pro-u-boot.dtsi
+@@ -12,18 +12,18 @@
+ 
+ 		smbios {
+ 			system {
+-				manufacturer = "firefly";
+-				product = "roc-rk3328-cc";
++				manufacturer = "Alfawise";
++				product = "Z28 Pro";
+ 			};
+ 
+ 			baseboard {
+-				manufacturer = "firefly";
+-				product = "roc-rk3328-cc";
++				manufacturer = "Alfawise";
++				product = "Z28 Pro";
+ 			};
+ 
+ 			chassis {
+-				manufacturer = "firefly";
+-				product = "roc-rk3328-cc";
++				manufacturer = "Alfawise";
++				product = "Z28 Pro";
+ 			};
+ 		};
+ 	};
+@@ -35,10 +35,6 @@
+ 	hnp-srp-disable;
+ };
+ 
+-&vcc_sd {
+-	bootph-pre-ram;
+-};
+-
+ / {
+ 	aliases {
+ 		mmc2 = &sdio_ext;
+@@ -57,10 +53,6 @@ bootph-some-ram;
+ bootph-some-ram;
+ };
+ 
+-&vcc_host0_5v {
+-bootph-some-ram;
+-};
+-
+ &u2phy {
+ bootph-some-ram;
+ };
+diff --git a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+index 95df88eb..f89e49ef 100644
+--- a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
++++ b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+@@ -4,7 +4,7 @@
+ 
+ / {
+ 	model = "Alfawise Z28 Pro";
+-	compatible = "azw,beelink-a1", "rockchip,rk3328";
++	compatible = "alfawise,z28-pro", "rockchip,rk3328";
+ 
+ 	aliases {
+ 		ethernet0 = &gmac2io;
+@@ -57,20 +57,6 @@
+ 		vin-supply = <&vcc_sys>;
+ 	};
+ 
+-	vcc_host0_5v: vcc-host0-5v-regulator {
+-		compatible = "regulator-fixed";
+-		regulator-name = "vcc_host0_5v";
+-		vin-supply = <&vcc_sys>;
+-	};
+-
+-	vcc_sd: sdmmc-regulator {
+-		compatible = "regulator-fixed";
+-		regulator-name = "vcc_sd";
+-		regulator-min-microvolt = <3300000>;
+-		regulator-max-microvolt = <3300000>;
+-		vin-supply = <&vcc_io>;
+-	};
+-
+ 	ir-receiver {
+ 		compatible = "gpio-ir-receiver";
+ 		gpios = <&gpio2 RK_PA2 GPIO_ACTIVE_LOW>;
+@@ -119,6 +105,24 @@
+ 			press-threshold-microvolt = <17000>;
+ 		};
+ 	};
++
++	spdif_sound: spdif-sound {
++		compatible = "simple-audio-card";
++		simple-audio-card,name = "SPDIF";
++
++		simple-audio-card,cpu {
++			sound-dai = <&spdif>;
++		};
++
++		simple-audio-card,codec {
++			sound-dai = <&spdif_dit>;
++		};
++	};
++
++	spdif_dit: spdif-dit {
++		compatible = "linux,spdif-dit";
++		#sound-dai-cells = <0>;
++	};
+ };
+ 
+ &analog_sound {
+@@ -343,27 +347,6 @@
+ 			rockchip,pins = <0 RK_PA0 RK_FUNC_GPIO &pcfg_pull_none>;
+ 		};
+ 	};
+-
+-	wifi {
+-		bt_dis: bt-dis {
+-			rockchip,pins = <2 RK_PC5 RK_FUNC_GPIO &pcfg_output_low>;
+-		};
+-		bt_wake_host: bt-wake-host {
+-			rockchip,pins = <2 RK_PC0 RK_FUNC_GPIO &pcfg_pull_up>;
+-		};
+-		chip_en: chip-en {
+-			rockchip,pins = <2 RK_PC3 RK_FUNC_GPIO &pcfg_output_low>;
+-		};
+-		host_wake_bt: host-wake-bt {
+-			rockchip,pins = <2 RK_PB7 RK_FUNC_GPIO &pcfg_output_high>;
+-		};
+-		wl_dis: wl-dis {
+-			rockchip,pins = <3 RK_PB0 RK_FUNC_GPIO &pcfg_output_low>;
+-		};
+-		wl_wake_host: wl-wake-host {
+-			rockchip,pins = <3 RK_PA1 RK_FUNC_GPIO &pcfg_pull_up>;
+-		};
+-	};
+ };
+ 
+ &saradc {
+@@ -374,9 +357,15 @@
+ &sdmmc {
+ 	bus-width = <4>;
+ 	cap-sd-highspeed;
++	cap-sdio-irq;
+ 	disable-wp;
+ 	keep-power-in-suspend;
+-	max-frequency = <15000000>;
++	/*
++	 * Stock DTB runs SDR104 at 150 MHz, but mainline needs CMD11 for UHS and
++	 * the RTL8822BS (IO fixed at 1.8 V) never answers it, so stay in SDIO
++	 * high-speed mode.
++	 */
++	max-frequency = <50000000>;
+ 	mmc-pwrseq = <&sdio_pwrseq>;
+ 	non-removable;
+ 	pinctrl-names = "default";
+@@ -387,7 +376,14 @@
+ 	status = "okay";
+ };
+ 
++&spdif {
++	pinctrl-0 = <&spdifm0_tx>;	/* gpio0 PD3, as in stock DTB */
++	status = "okay";
++};
++
+ &tsadc {
++	rockchip,hw-tshut-mode = <0>;		/* CRU reset, as in stock DTB */
++	rockchip,hw-tshut-polarity = <1>;	/* active high, as in stock DTB */
+ 	status = "okay";
+ };
+ 
+-- 
+2.24.0.windows.2
+

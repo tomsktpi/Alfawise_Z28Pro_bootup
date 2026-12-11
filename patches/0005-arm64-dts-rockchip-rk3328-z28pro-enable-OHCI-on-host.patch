@@ -1,0 +1,31 @@
+From 6a1bc1587dbb35243ec856b97bc6692c8a9f9986 Mon Sep 17 00:00:00 2001
+From: TomSky <tomsktpi@mail.ru>
+Date: Fri, 11 Dec 2026 02:21:48 +0200
+Subject: [PATCH 5/8] arm64: dts: rockchip: rk3328-z28pro: enable OHCI on host0
+
+The EHCI-only host port cannot serve full/low-speed USB devices
+(keyboards, mice, receivers). Enable the generic OHCI companion, as the
+stock Android DTB does.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: TomSky <tomsktpi@mail.ru>
+---
+ dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+index c618ad08..95df88eb 100644
+--- a/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
++++ b/dts/upstream/src/arm64/rockchip/rk3328-z28pro.dts
+@@ -430,7 +430,7 @@
+ };
+ 
+ &usb_host0_ohci {
+-	status = "disabled";
++	status = "okay";	/* full/low-speed companion of ehci, as in stock Android DTB */
+ };
+ 
+ &usbdrd3 {
+-- 
+2.24.0.windows.2
+

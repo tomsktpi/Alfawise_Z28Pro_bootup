@@ -1,0 +1,113 @@
+From b336115f1855c4b594fadc6bdf95e111809ac87c Mon Sep 17 00:00:00 2001
+From: TomSky <tomsktpi@mail.ru>
+Date: Fri, 11 Dec 2026 11:38:35 +0200
+Subject: [PATCH 7/8] rockchip: rk3328: z28pro: HDMI console in U-Boot, sync
+ defconfig
+
+Make the defconfig match the image actually flashed to eMMC: Rockusb on
+the Recovery button (ADC), USB gadget, preboot, environment from
+z28pro.env, saved environment on the eMMC (mmc 0). Video stays enabled
+(it was being turned off by the build script); HDMI logo and text
+console are verified on the board.
+
+z28pro.env: set stdin/stdout/stderr so the console is muxed to serial
+and vidconsole from boot. Without stdin the iomux setup fails and
+U-Boot falls back to serial only, even though "Out:" prints
+serial,vidconsole. Also drop the trailing blank line that ends the
+environment.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: TomSky <tomsktpi@mail.ru>
+---
+ configs/z28pro-rk3328_defconfig | 17 ++++++++++++++++-
+ z28pro.env                      |  4 +++-
+ 2 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/configs/z28pro-rk3328_defconfig b/configs/z28pro-rk3328_defconfig
+index 9e18e840..de8de071 100644
+--- a/configs/z28pro-rk3328_defconfig
++++ b/configs/z28pro-rk3328_defconfig
+@@ -9,15 +9,18 @@ CONFIG_ENV_OFFSET=0x3F8000
+ CONFIG_DEFAULT_DEVICE_TREE="rockchip/rk3328-z28pro"
+ CONFIG_DM_RESET=y
+ CONFIG_ROCKCHIP_RK3328=y
++CONFIG_ROCKCHIP_EXTERNAL_TPL=y
+ CONFIG_DEBUG_UART_BASE=0xFF130000
+ CONFIG_DEBUG_UART_CLOCK=24000000
+ CONFIG_SYS_LOAD_ADDR=0x800800
+ CONFIG_DEBUG_UART=y
++# CONFIG_ANDROID_BOOT_IMAGE is not set
+ CONFIG_FIT=y
+ CONFIG_FIT_VERBOSE=y
+ CONFIG_SPL_FIT_SIGNATURE=y
+ CONFIG_SPL_LOAD_FIT=y
+ CONFIG_LEGACY_IMAGE_FORMAT=y
++CONFIG_USE_PREBOOT=y
+ CONFIG_DEFAULT_FDT_FILE="rockchip/rk3328-z28pro.dtb"
+ # CONFIG_DISPLAY_CPUINFO is not set
+ CONFIG_DISPLAY_BOARDINFO_LATE=y
+@@ -28,12 +31,17 @@ CONFIG_SPL_POWER=y
+ CONFIG_SPL_ATF=y
+ CONFIG_SPL_ATF_NO_PLATFORM_PARAM=y
+ CONFIG_CMD_BOOTZ=y
++CONFIG_CMD_ADC=y
++# CONFIG_CMD_BIND is not set
+ CONFIG_CMD_GPIO=y
+ CONFIG_CMD_GPT=y
+ CONFIG_CMD_MMC=y
+ CONFIG_CMD_POWEROFF=y
+ CONFIG_CMD_USB=y
++CONFIG_CMD_ROCKUSB=y
++CONFIG_CMD_USB_MASS_STORAGE=y
+ # CONFIG_CMD_SETEXPR is not set
++CONFIG_CMD_BMP=y
+ CONFIG_CMD_TIME=y
+ CONFIG_CMD_REGULATOR=y
+ CONFIG_SPL_OF_CONTROL=y
+@@ -42,7 +50,8 @@ CONFIG_OF_SPL_REMOVE_PROPS="clock-names interrupt-parent assigned-clocks assigne
+ CONFIG_TPL_OF_PLATDATA=y
+ CONFIG_ENV_IS_IN_MMC=y
+ CONFIG_SYS_RELOC_GD_ENV_ADDR=y
+-CONFIG_SYS_MMC_ENV_DEV=1
++CONFIG_USE_DEFAULT_ENV_FILE=y
++CONFIG_DEFAULT_ENV_FILE="z28pro.env"
+ CONFIG_TPL_DM=y
+ CONFIG_SPL_DM_SEQ_ALIAS=y
+ CONFIG_REGMAP=y
+@@ -51,8 +60,11 @@ CONFIG_TPL_REGMAP=y
+ CONFIG_SYSCON=y
+ CONFIG_SPL_SYSCON=y
+ CONFIG_TPL_SYSCON=y
++CONFIG_BUTTON=y
++CONFIG_BUTTON_ADC=y
+ CONFIG_CLK=y
+ CONFIG_SPL_CLK=y
++CONFIG_FASTBOOT_BUF_ADDR=0x02000000
+ CONFIG_ROCKCHIP_GPIO=y
+ CONFIG_SYS_I2C_ROCKCHIP=y
+ CONFIG_MMC_DW=y
+@@ -95,6 +107,9 @@ CONFIG_USB_OHCI_GENERIC=y
+ CONFIG_USB_DWC2=y
+ CONFIG_USB_DWC3=y
+ CONFIG_USB_DWC3_GENERIC=y
++CONFIG_USB_GADGET=y
++CONFIG_USB_GADGET_DWC2_OTG=y
++CONFIG_USB_FUNCTION_ROCKUSB=y
+ CONFIG_VIDEO=y
+ CONFIG_DISPLAY=y
+ CONFIG_VIDEO_ROCKCHIP=y
+diff --git a/z28pro.env b/z28pro.env
+index 2b2b21fb..bd35b063 100644
+--- a/z28pro.env
++++ b/z28pro.env
+@@ -1,4 +1,6 @@
+ boot_targets=mmc2 usb0 mmc0
+ preboot=button Recovery; if button Recovery; then echo Recovery pressed -> Rockusb; rockusb 0 mmc 0; fi; mmc dev 2; mmc rescan
+ bootcmd=bootflow scan
+-
++stdin=serial
++stdout=serial,vidconsole
++stderr=serial,vidconsole
+-- 
+2.24.0.windows.2
+
